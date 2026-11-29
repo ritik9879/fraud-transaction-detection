@@ -1,0 +1,16 @@
+# Python & Virtual Environment
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Large Kaggle dataset (150 MB - exceeds GitHub 100 MB limit)
+creditcard.csv
+
+# IDE / OS
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fraud Transaction Detection — ML Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">FD</div>
+        <div>
+          <h1 id="project-title">fraud-transaction-detection</h1>
+          <p class="subtitle">Credit Card Fraud Analytics, Model Benchmark &amp; Live Inference</p>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="#overview">Overview</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#models">Models</a>
+        <a href="#predictor">Predictor</a>
+        <a href="#batch">Batch CSV</a>
+        <a href="#workspace">Project Files</a>
+      </nav>
+      <div class="topbar-actions">
+        <span class="status-pill" id="model-status-pill">Loading...</span>
+        <button class="btn btn-secondary" id="retrain-btn" type="button">Retrain Models</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- OVERVIEW -->
+    <section id="overview" class="section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Dataset Overview · creditcard.csv</span>
+          <h2>Extreme Class Imbalance Fraud Detection</h2>
+        </div>
+        <a id="kaggle-link" class="btn btn-outline" href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud" target="_blank" rel="noopener noreferrer">
+          Open Kaggle Source ↗
+        </a>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Transactions</span>
+          <strong class="kpi-value" id="kpi-rows">—</strong>
+          <span class="kpi-meta" id="kpi-cols">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Fraud Cases (Class = 1)</span>
+          <strong class="kpi-value danger" id="kpi-fraud">—</strong>
+          <span class="kpi-meta" id="kpi-fraud-pct">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Legitimate (Class = 0)</span>
+          <strong class="kpi-value success" id="kpi-legit">—</strong>
+          <span class="kpi-meta" id="kpi-nulls">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Mean Fraud vs Legit Amount</span>
+          <strong class="kpi-value accent" id="kpi-amount">—</strong>
+          <span class="kpi-meta" id="kpi-span">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIPELINE & SMOTE -->
+    <section id="pipeline" class="section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Notebook Architecture · fraud-transaction-detection.ipynb</span>
+          <h2>End-to-End ML &amp; SMOTE Balancing Pipeline</h2>
+        </div>
+      </div>
+
+      <div class="pipeline-steps" id="pipeline-steps">
+        <div class="pipe-step">
+          <span class="pipe-num">01</span>
+          <h3>Data Ingestion</h3>
+          <p>Load <code>creditcard.csv</code> (<code>Time</code>, <code>V1–V28</code> PCA, <code>Amount</code>, <code>Class</code>).</p>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num">02</span>
+          <h3>Stratified Split</h3>
+          <p id="pipe-split-text">80/20 stratified train/test split preserving 0.173% fraud ratio.</p>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num">03</span>
+          <h3>Feature Scaling</h3>
+          <p><code>StandardScaler</code> fitted on training <code>Time</code> &amp; <code>Amount</code>.</p>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num">04</span>
+          <h3>SMOTE Resampling</h3>
+          <p id="pipe-smote-text">Oversamples minority class on training split to 1:1 balance.</p>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num">05</span>
+          <h3>Model Training</h3>
+          <p>Trains Logistic Regression, Random Forest (100 trees), and XGBoost.</p>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num">06</span>
+          <h3>Model Export</h3>
+          <p>Persists Random Forest to <code>fraud_detection_model.pkl</code> via <code>joblib</code>.</p>
+        </div>
+      </div>
+
+      <div class="card imbalance-card">
+        <h3>Training Set Class Distribution (Before vs. After SMOTE)</h3>
+        <div class="imbalance-bars" id="imbalance-bars"></div>
+      </div>
+    </section>
+
+    <!-- MODELS COMPARISON -->
+    <section id="models" class="section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Evaluation on Held-Out Test Split</span>
+          <h2>Model Performance &amp; Diagnostics</h2>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table" id="models-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Accuracy</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1 Score</th>
+                <th>ROC-AUC</th>
+                <th>PR-AUC</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h3>Metric Comparison Chart</h3>
+            <span class="muted">Precision · Recall · F1 · ROC-AUC</span>
+          </div>
+          <div id="metric-chart" class="chart-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Confusion Matrix &amp; Feature Importance</h3>
+            <div class="tab-group" id="diag-tabs">
+              <button class="tab-btn active" data-model="rf" type="button">Random Forest</button>
+              <button class="tab-btn" data-model="xgb" type="button">XGBoost</button>
+              <button class="tab-btn" data-model="lr" type="button">Logistic Reg.</button>
+            </div>
+          </div>
+          <div class="cm-grid" id="cm-grid"></div>
+          <div class="fi-wrap" id="fi-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE PREDICTOR -->
+    <section id="predictor" class="section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Real-Time Inference · fraud_detection_model.pkl</span>
+          <h2>Live Transaction Fraud Predictor</h2>
+        </div>
+      </div>
+
+      <div class="two-col predictor-layout">
+        <div class="card">
+          <div class="predictor-toolbar">
+            <div class="field-inline">
+              <label for="predict-model">Model</label>
+              <select id="predict-model">
+                <option value="rf" selected>Random Forest (Default Export)</option>
+                <option value="xgb">XGBoost</option>
+                <option value="lr">Logistic Regression</option>
+              </select>
+            </div>
+            <div class="sample-actions">
+              <button class="btn btn-outline btn-sm" id="load-legit-btn" type="button">Load Legit Sample</button>
+              <button class="btn btn-danger-outline btn-sm" id="load-fraud-btn" type="button">Load Fraud Sample</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="sample-select">Or pick a real test transaction from creditcard.csv</label>
+              <select id="sample-select"></select>
+            </div>
+          </div>
+
+          <form id="predict-form">
+            <div class="primary-inputs">
+              <div class="field">
+                <label for="feat-Time">Time (seconds)</label>
+                <input id="feat-Time" name="Time" type="number" step="any" required />
+              </div>
+              <div class="field">
+                <label for="feat-Amount">Amount ($)</label>
+                <input id="feat-Amount" name="Amount" type="number" step="any" required />
+              </div>
+            </div>
+
+            <details class="pca-details">
+              <summary>PCA Components (V1 – V28)</summary>
+              <div class="pca-grid" id="pca-grid"></div>
+            </details>
+
+            <div class="form-footer">
+              <button class="btn btn-primary" type="submit" id="predict-submit">Run Fraud Check</button>
+              <button class="btn btn-secondary" type="button" id="reset-zero-btn">Zero Features</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card result-card">
+          <h3>Prediction Result</h3>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 220 130" class="gauge-svg" aria-label="Fraud probability gauge">
+              <path d="M 20 110 A 90 90 0 0 1 200 110" class="gauge-track" />
+              <path d="M 20 110 A 90 90 0 0 1 200 110" class="gauge-fill" id="gauge-fill" />
+            </svg>
+            <div class="gauge-readout">
+              <span class="gauge-pct" id="result-prob">0.0%</span>
+              <span class="gauge-sub">Fraud Probability</span>
+            </div>
+          </div>
+
+          <div class="result-badges">
+            <span class="verdict-badge" id="result-verdict">Ready</span>
+            <span class="risk-badge" id="result-risk">Risk: —</span>
+          </div>
+
+          <dl class="result-meta">
+            <div><dt>Active Model</dt><dd id="result-model">Random Forest</dd></div>
+            <div><dt>Predicted Class</dt><dd id="result-class">—</dd></div>
+            <div><dt>Dataset Ground Truth</dt><dd id="result-truth">Custom input</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- BATCH CSV SCANNER -->
+    <section id="batch" class="section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Bulk Screening · Up to 5,000 Rows</span>
+          <h2>Batch CSV Transaction Scanner</h2>
+        </div>
+        <button class="btn btn-outline" id="download-sample-csv" type="button">Download Sample Test CSV</button>
+      </div>
+
+      <div class="card">
+        <form id="batch-form" class="batch-bar">
+          <input type="file" id="batch-file" accept=".csv" required />
+          <select id="batch-model">
+            <option value="rf" selected>Random Forest</option>
+            <option value="xgb">XGBoost</option>
+            <option value="lr">Logistic Regression</option>
+          </select>
+          <button class="btn btn-primary" type="submit">Scan CSV</button>
+        </form>
+
+        <div id="batch-summary" class="batch-summary hidden"></div>
+        <div class="table-wrap hidden" id="batch-table-wrap">
+          <table class="data-table" id="batch-table">
+            <thead>
+              <tr>
+                <th>Row #</th>
+                <th>Time</th>
+                <th>Amount</th>
+                <th>Prediction</th>
+                <th>Fraud Probability</th>
+                <th>Risk Level</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKSPACE & NOTEBOOK EXPLORER -->
+    <section id="workspace" class="section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Repository Contents · README.md · DATASETS · Notebook</span>
+          <h2>Project Folder &amp; Notebook Explorer</h2>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Folder Files &amp; Metadata</h3>
+        <div class="table-wrap">
+          <table class="data-table" id="files-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Size</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="meta-box">
+          <p><strong>README.md:</strong> <code id="readme-text">—</code></p>
+          <p><strong>DATASETS:</strong> <code id="datasets-text">—</code></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Notebook Cells (<span id="cell-count">0</span>)</h3>
+            <span class="muted">fraud-transaction-detection.ipynb · Code &amp; Saved Outputs</span>
+          </div>
+          <div class="nb-controls">
+            <input type="search" id="nb-search" class="nb-search" placeholder="Filter cells (e.g. SMOTE, XGBoost)..." />
+            <button class="btn btn-secondary btn-sm" id="nb-toggle-outputs" type="button">Hide Outputs</button>
+            <button class="btn btn-secondary btn-sm" id="nb-toggle-all" type="button">Collapse All</button>
+          </div>
+        </div>
+        <div class="notebook-list" id="notebook-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Fraud Transaction Detection Dashboard · Powered by scikit-learn, imbalanced-learn, XGBoost &amp; Flask</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
