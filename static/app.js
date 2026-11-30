@@ -37,8 +37,6 @@ function renderOverview(data) {
   const split = data.split;
   const ws = data.workspace;
 
-  const title = (ws.readme || "# fraud-transaction-detection").replace(/^#\s*/, "");
-  document.getElementById("project-title").textContent = title;
   document.getElementById("model-status-pill").textContent = ws.rf_model_exists
     ? "fraud_detection_model.pkl Ready"
     : "Model Ready";
